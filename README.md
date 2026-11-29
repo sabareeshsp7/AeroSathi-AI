@@ -2,7 +2,7 @@
 
 AeroSathi helps urban households interpret air quality, plan around winter smog, improve indoor air, and compare trips. It labels observations, forecasts, and estimates by source and freshness. The connected assistant uses Azure OpenAI to answer questions from validated environmental evidence.
 
-The Vercel configuration publishes the React frontend and an interactive `/demo` that runs without an API. Live dashboard data and Azure OpenAI guidance require the separate Azure Functions backend.
+[Open AeroSathi AI](https://aerosathi-ai.vercel.app) or [try the interactive demo](https://aerosathi-ai.vercel.app/demo). The Vercel deployment serves the React frontend. Live dashboard data and Azure OpenAI guidance require the separate Azure Functions backend.
 
 ## Run locally
 
