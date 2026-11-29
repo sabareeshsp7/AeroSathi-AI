@@ -1,0 +1,58 @@
+.assistant,
+.assistant-turns,
+.assistant-turn {
+  min-width: 0;
+  display: grid;
+  gap: 1rem;
+}
+.assistant fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.assistant fieldset > .household-field {
+  width: min(100%, 40rem);
+}
+.assistant textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  color: var(--text);
+  border: 1px solid #94a3b8;
+  border-radius: 0.65rem;
+}
+.assistant-question {
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  border-radius: 0.65rem;
+  padding: 0.75rem 1rem;
+  overflow-wrap: anywhere;
+}
+.assistant-reply h3,
+.assistant-card h4 {
+  margin: 0;
+}
+.assistant-card {
+  display: grid;
+  gap: 0.45rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.assistant-card ul {
+  padding-inline-start: 1.2rem;
+  margin-block: 0.35rem;
+}
+.assistant-card summary {
+  cursor: pointer;
+}
+.assistant-sources {
+  font-size: 0.875rem;
+}
+.assistant > .button {
+  justify-self: start;
+}

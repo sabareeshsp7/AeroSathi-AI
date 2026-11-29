@@ -1,0 +1,129 @@
+.household-page {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.household-grid,
+.household-advisories {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.household-field {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-width: 0;
+  font-weight: 650;
+}
+.household-field span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.household-field input,
+.household-field select {
+  font: inherit;
+  padding: 0.55rem 0.75rem;
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid #94a3b8;
+  border-radius: 0.65rem;
+  background: var(--surface);
+  color: var(--text);
+}
+.wizard-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 1rem;
+}
+.wizard-actions {
+  padding-top: 0.5rem;
+}
+.household-member,
+.activity,
+.household-checklist {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.85rem;
+}
+.household-member legend,
+.activity legend,
+.household-checklist legend {
+  padding-inline: 0.4rem;
+  font-weight: 700;
+}
+.household-activities,
+.activity,
+.household-checklist {
+  display: grid;
+  gap: 0.65rem;
+}
+.household-activities {
+  margin-block: 1rem;
+}
+.household-activities button {
+  justify-self: start;
+}
+.household-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.household-list button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: #ecfdf5;
+  color: var(--primary);
+}
+.household-facts {
+  display: grid;
+  gap: 0.6rem;
+}
+.household-facts dt {
+  font-weight: 650;
+}
+.household-facts dd {
+  margin: 0;
+  color: var(--muted);
+}
+.household-status {
+  padding: 0.65rem 0.85rem;
+  color: var(--primary);
+  border: 1px solid #a7f3d0;
+  border-radius: 0.65rem;
+  background: #ecfdf5;
+}
+.consent-check {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+}
+.consent-check input {
+  flex-shrink: 0;
+  margin-top: 0.3rem;
+}
+.privacy-panel pre {
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.65rem;
+  background: var(--bg);
+}
+.danger {
+  color: #991b1b;
+  border-color: #fecaca;
+}
+.danger:hover {
+  background: #fef2f2;
+}
+.household-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}

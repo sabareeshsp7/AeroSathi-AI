@@ -1,0 +1,19 @@
+{
+  "name": "@aerosathi/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/apps/api/src/functions/*.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "func start"
+  },
+  "dependencies": {
+    "@aerosathi/contracts": "*",
+    "@azure/functions": "4.17.1",
+    "@google/genai": "3.6.1",
+    "openai": "7.65.0",
+    "zod": "4.6.7"
+  }
+}

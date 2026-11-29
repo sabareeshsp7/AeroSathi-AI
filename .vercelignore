@@ -1,0 +1,16 @@
+.git
+.vercel
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/.env
+**/.env.*
+!apps/web/.env.production
+**/local.settings*.json
+**/*.local
+**/*.log
+**/__azurite_db*
+**/__blobstorage__
+**/__queuestorage__

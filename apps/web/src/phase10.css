@@ -1,0 +1,45 @@
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+.language-picker select,
+.alerts-form input:not([type='checkbox']),
+.alerts-form select {
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid #64748b;
+  border-radius: 0.5rem;
+  padding: 0.45rem;
+  max-width: 100%;
+  min-height: 2.5rem;
+}
+.alerts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+}
+.alerts-form {
+  display: grid;
+  gap: 0.8rem;
+}
+.alerts-form label:not(.consent-check) {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

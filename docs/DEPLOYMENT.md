@@ -1,0 +1,31 @@
+# Azure deployment and rollback
+
+## Supported layout
+
+The release targets Azure Static Web Apps **Standard** linked to a separate **Azure Functions v4** Linux **Flex Consumption** app with **Node.js 22** and the Node programming model v4. The frontend and backend packages are built separately from the same npm lockfile. Functions receives a standalone archive with `host.json` at the root, the compiled Node entry points, compiled shared contracts, and installed runtime dependencies. Static Web Apps receives Vite's prebuilt output and has an empty `api_location`. Linked integration requires Standard and is unavailable for PR preview environments. Use separate staging and production resources. [Functions supported runtimes](https://learn.microsoft.com/en-us/azure/azure-functions/functions-versions) · [Flex deployment](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-how-to) · [Link Functions to Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/functions-bring-your-own) · [Prebuilt frontend](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration?tabs=github-actions)
+
+## Before dispatching a release
+
+1. Obtain approval for the target, subscription, region, storage, estimated cost, and owner. Ask the owner to create or identify two pairs of resources, one for staging and one for production. This repository does not create resources. Choose the Flex runtime stack when configuring the app. Keep required storage configuration maintained by Azure. Preserve the default `/api` route prefix and use HTTPS.
+2. In each Static Web App's production environment, link that environment's existing Function app. Keep the Azure Static Web Apps linked identity provider and configure App Service Authentication to require authentication. Verify the Function host rejects direct requests, including requests that present an untrusted client-principal header. Keep unauthenticated access to public routes at the SWA edge only. Do not grant other identity providers access to the Function origin when using the linked-auth mode. [Linked API security constraints](https://learn.microsoft.com/en-us/azure/static-web-apps/functions-bring-your-own#security-constraints)
+3. Create protected GitHub environments named `staging` and `production` with appropriate approvers and a main-branch deployment rule. Configure Azure federated credentials for those environment subjects. Scope the deployment identity to the existing Function app and required deployment actions. Set environment variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_FUNCTION_APP`, and `AEROSATHI_SITE_URL`. Add that SWA's deployment token as the GitHub environment secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. No credential belongs in a commit. [Azure OIDC with GitHub Actions](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect)
+4. Apply [provider settings](PROVIDER_SETUP.md) to the Functions app. The checked-in Vite release defaults disable optional routes. Keep `AEROSATHI_TRUST_LINKED_SWA=false` for initial deployment. The default protection on private handlers is Function-key authorization.
+5. Run CI and dispatch **Release to Azure** from `main` with the staging target and the reviewed full commit SHA. The workflow checks the SHA is an ancestor of main, validates and archives the packages, publishes Functions then web, and checks `/api/health` over the linked domain. Record the SHA, workflow run, configuration revision, and verification results. Dispatch production separately after approval.
+
+## Invite-only connected demonstration
+
+Only after direct-origin rejection is validated in staging, set `AEROSATHI_TRUST_LINKED_SWA=true` on the linked Function app. Azure's linked authentication owns the origin boundary. The private handlers then check the SWA-supplied principal for both authenticated status and `aerosathi-reviewer`. SWA route rules also require the reviewer role; local rule-based AI remains public. Add invited reviewers through Static Web Apps role management, and sign in through `/.auth/login/aad` or an enabled provider. Use the corresponding public GitHub environment build flags to reveal enabled controls. The flags do not authorize a request. [SWA API principal](https://learn.microsoft.com/en-us/azure/static-web-apps/user-information) · [Role invitations](https://learn.microsoft.com/en-us/azure/static-web-apps/authentication-authorization)
+
+Before enabling paid/rate-limited features, exercise these staging cases against real endpoints:
+
+- Public via SWA: health and public environmental routes return JSON. Unknown API routes do not receive the SPA HTML.
+- Protected via SWA: signed-out and signed-in non-reviewer requests are denied, an invited reviewer can use the intended route, and malformed input is rejected safely.
+- Direct Functions origin: a request with no linked identity is denied, even if it includes a client-principal header. If it reaches the handler, turn linked trust off immediately and leave protected browser features disabled.
+- Confirm same-origin requests, effective response headers, bounded usage, source attribution and that CSP permits the approved tile source. Do not add wildcard CORS. Leave shared limits and production privacy checks as release gates.
+- Verify `/demo` and the live dashboard visibly differ. Recheck offline shell after a release. `/api/health` proves liveness only.
+
+## Rollback
+
+1. If a provider or auth issue appears, disable the relevant Function feature flags or linked trust first. Redeploy with matching public flags off as needed. Keep case details and configuration revisions in the incident record without keys.
+2. Dispatch the same workflow with the target and a previously verified, compatible SHA from main. Verify the linked health endpoint and critical journeys again. The workflow's artifacts are retained for 14 days; store approved release SHAs and environment settings separately. With separate services, a deployment can stop after one upload. Roll back both components to the matched release.
+3. When checking a rollback, open a clean browser session to avoid an older PWA shell. Wait for the service worker update on existing sessions. Household records are local and should survive release changes.

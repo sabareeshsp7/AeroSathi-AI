@@ -1,0 +1,59 @@
+.planning-page {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+.planning-page > details > summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--primary);
+}
+.routine-timeline {
+  list-style: none;
+  padding: 0 0 0 0.9rem;
+  border-left: 2px solid #99f6e4;
+  display: grid;
+  gap: 1rem;
+}
+.routine-event {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 0.75rem;
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.routine-event h3,
+.indoor-guidance h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.routine-event > button {
+  justify-self: start;
+}
+.routine-alternatives {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.65rem;
+}
+.routine-alternatives li,
+.indoor-guidance article {
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--surface);
+  padding: 0.75rem;
+}
+.routine-alternatives button {
+  margin-top: 0.5rem;
+}
+.indoor-guidance {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.planning-page output {
+  display: block;
+}

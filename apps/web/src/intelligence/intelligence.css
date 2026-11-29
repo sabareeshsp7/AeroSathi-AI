@@ -1,0 +1,24 @@
+.regional-scroll {
+  overflow-x: auto;
+  max-height: 28rem;
+}
+.regional-scroll caption {
+  text-align: left;
+  padding: 0.5rem 0;
+  color: var(--muted);
+}
+.local-impact-list {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+}
+.local-impact-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--border);
+}

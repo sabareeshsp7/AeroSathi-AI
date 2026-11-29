@@ -1,0 +1,25 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AEROSATHI_TRUST_LINKED_SWA": "false",
+    "DATA_GOV_IN_API_KEY": "",
+    "OPENAQ_API_KEY": "",
+    "ORS_ROUTING_ENABLED": "false",
+    "OPENROUTESERVICE_API_KEY": "",
+    "FIRMS_ENABLED": "false",
+    "NASA_FIRMS_MAP_KEY": "",
+    "AI_CLOUD_ENABLED": "false",
+    "AZURE_OPENAI_ENDPOINT": "",
+    "AZURE_OPENAI_API_KEY": "",
+    "AZURE_OPENAI_DEPLOYMENT": "",
+    "GEMINI_FALLBACK_ENABLED": "false",
+    "GEMINI_ADULT_DEPLOYMENT_CONFIRMED": "false",
+    "GEMINI_MODEL": "",
+    "GEMINI_API_KEY": "",
+    "AI_HOURLY_PROVIDER_LIMIT": "12",
+    "AI_MAX_OUTPUT_TOKENS": "768",
+    "AI_TIMEOUT_MS": "9000"
+  }
+}

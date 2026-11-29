@@ -1,0 +1,54 @@
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.scenario-trip,
+.scenario-form {
+  min-width: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+.scenario-trip legend {
+  font-weight: 750;
+  padding-inline: 0.45rem;
+}
+.scenario-form {
+  border: 0;
+  padding: 0.7rem 0;
+  margin: 0;
+}
+.scenario-form button {
+  justify-self: start;
+}
+.scenario-chart {
+  margin: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--bg);
+  min-width: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.scenario-chart .row {
+  justify-content: space-between;
+}
+.scenario-chart p {
+  font-size: 0.875rem;
+}
+.scenario-track {
+  height: 0.5rem;
+  background: var(--border);
+  border-radius: 1rem;
+  overflow: hidden;
+  margin: 0.25rem 0;
+}
+.baseline-bar {
+  background: #64748b;
+  height: 100%;
+}
+.alternative-bar {
+  background: var(--primary);
+  height: 100%;
+}

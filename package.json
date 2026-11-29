@@ -1,0 +1,44 @@
+{
+  "name": "aerosathi-ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AeroSathi AI urban air quality assistant monorepo",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "dev": "npm run dev --workspace=@aerosathi/web",
+    "dev:api": "npm run build --workspace=@aerosathi/api && npm run start --workspace=@aerosathi/api",
+    "package:functions": "node scripts/package-functions.mjs",
+    "verify:functions": "node scripts/verify-functions-package.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "validate": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.27.0",
+    "@types/node": "22.10.2",
+    "eslint": "9.27.0",
+    "eslint-plugin-react-hooks": "5.1.0",
+    "eslint-plugin-react-refresh": "0.4.16",
+    "globals": "15.14.0",
+    "prettier": "3.4.2",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "typescript": "5.7.2",
+    "typescript-eslint": "8.74.0",
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
+  }
+}

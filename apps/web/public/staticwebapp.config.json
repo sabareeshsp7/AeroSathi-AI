@@ -1,0 +1,19 @@
+{
+  "routes": [
+    { "route": "/api/ai/local/*" },
+    { "route": "/api/ai/*", "allowedRoles": ["aerosathi-reviewer"] },
+    { "route": "/api/commute/routes", "allowedRoles": ["aerosathi-reviewer"] },
+    { "route": "/api/environment/fires", "allowedRoles": ["aerosathi-reviewer"] }
+  ],
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/api/*", "/.auth/*", "/assets/*", "/sw.js", "/manifest.webmanifest", "/icon-*.png"]
+  },
+  "globalHeaders": {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Content-Type-Options": "nosniff",
+    "Permissions-Policy": "camera=(), geolocation=(self), microphone=(self)"
+  },
+  "mimeTypes": { ".webmanifest": "application/manifest+json" }
+}

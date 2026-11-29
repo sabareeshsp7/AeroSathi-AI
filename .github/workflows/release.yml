@@ -1,0 +1,113 @@
+name: Release to Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Approved deployment environment
+        required: true
+        type: choice
+        options: [staging, production]
+      release_ref:
+        description: Reviewed commit SHA for deployment or rollback
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-release-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.target }}
+    env:
+      VITE_AI_CLOUD_AVAILABLE: ${{ vars.VITE_AI_CLOUD_AVAILABLE || 'false' }}
+      VITE_ORS_ROUTING_AVAILABLE: ${{ vars.VITE_ORS_ROUTING_AVAILABLE || 'false' }}
+      VITE_FIRMS_AVAILABLE: ${{ vars.VITE_FIRMS_AVAILABLE || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a reviewed commit from main
+        env:
+          RELEASE_REF: ${{ inputs.release_ref }}
+        run: |
+          [[ "$RELEASE_REF" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$RELEASE_REF"
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - run: npm ci
+      - run: npm run validate
+      - run: npm audit --registry=https://registry.npmjs.org --audit-level=high
+      - run: npm run package:functions && npm run verify:functions
+      - name: Archive immutable release inputs
+        run: |
+          (cd dist/functions && zip -qr ../aerosathi-functions.zip .)
+          (cd apps/web/dist && zip -qr ../../../dist/aerosathi-web.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aerosathi-${{ inputs.release_ref }}
+          path: dist/aerosathi-*.zip
+          if-no-files-found: error
+          retention-days: 14
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.target }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aerosathi-${{ inputs.release_ref }}
+          path: release
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy package to the existing Functions app
+        env:
+          FUNCTION_APP: ${{ vars.AZURE_FUNCTION_APP }}
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: az functionapp deployment source config-zip --resource-group "$RESOURCE_GROUP" --name "$FUNCTION_APP" --src release/aerosathi-functions.zip --timeout 600 --only-show-errors
+      - run: unzip -q release/aerosathi-web.zip -d release/web
+      - name: Deploy the Static Web App
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: release/web
+          api_location: ''
+          output_location: ''
+          skip_app_build: true
+      - name: Check the linked health endpoint
+        env:
+          SITE_URL: ${{ vars.AEROSATHI_SITE_URL }}
+        run: |
+          node --input-type=module <<'NODE'
+          const url = new URL('/api/health', process.env.SITE_URL);
+          if (url.protocol !== 'https:') throw new Error('Expected an HTTPS site URL.');
+          for (let attempt = 0; attempt < 12; attempt++) {
+            try {
+              const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000) });
+              const body = await response.json();
+              if (response.ok && body.status === 'ok' && body.service === 'aerosathi-api') process.exit(0);
+            } catch {}
+            await new Promise(resolve => setTimeout(resolve, 5000));
+          }
+          throw new Error('Linked Functions health check failed.');
+          NODE
