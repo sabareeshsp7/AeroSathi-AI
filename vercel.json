@@ -4,5 +4,9 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build --workspace=@aerosathi/web",
   "outputDirectory": "apps/web/dist",
-  "routes": [{ "handle": "filesystem" }, { "src": "/.*", "dest": "/index.html" }]
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/handler?__aerosathi_route=$1" },
+    { "handle": "filesystem" },
+    { "src": "/.*", "dest": "/index.html" }
+  ]
 }

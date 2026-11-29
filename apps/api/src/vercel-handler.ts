@@ -51,7 +51,10 @@ export function createVercelHandler(env = process.env) {
 
   return async function handle(request: Request) {
     const { pathname, searchParams } = new URL(request.url);
-    const route = pathname.replace(/^\/api\//, '');
+    const directRoute = pathname.replace(/^\/api\//, '');
+    const route =
+      directRoute === 'handler' ? (searchParams.get('__aerosathi_route') ?? '') : directRoute;
+    searchParams.delete('__aerosathi_route');
     const ai = /^ai\/(local\/)?([^/]+)$/.exec(route);
     const mode = AiMode.safeParse(ai?.[2]);
     const session = /(?:^|;\s*)__Host-aerosathi-review=([A-Za-z0-9_-]+)(?:;|$)/.exec(

@@ -8,6 +8,7 @@ const request = (path: string, init?: RequestInit) => new Request(origin + '/api
 
 it('serves public JSON and rejects invalid environmental queries', async () => {
   expect((await handle(request('health'))).status).toBe(200);
+  expect((await handle(request('handler?__aerosathi_route=health'))).status).toBe(200);
   expect((await handle(request('air-quality/current'))).status).toBe(400);
   expect((await handle(request('unknown'))).status).toBe(404);
 });
