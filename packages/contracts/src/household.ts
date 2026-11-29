@@ -1,3 +1,19 @@
+/**
+ * @module household
+ * @description Local-first household profile contracts for AeroSathi.
+ *
+ * Privacy principles:
+ * - All profile data is stored in browser IndexedDB; no server receives it without explicit consent.
+ * - Cloud transmission requires a per-request `confirmed: true` flag and versioned consent.
+ * - Minimized cloud payloads use coarse bands (age groups, distance bands, duration bands) so
+ *   exact schedules and addresses never leave the device.
+ * - Household IDs are UUIDs generated locally; they are stripped before cloud transmission.
+ *
+ * Problem Statement alignment:
+ * - `OccupationType` captures the user's work environment to contextualize outdoor-exposure risk.
+ * - `Member.occupation` complements activity scheduling for personalised guidance.
+ * - `ActivityKind` already includes `work` and `school` to represent schedule context.
+ */
 import { z } from 'zod';
 
 export const AgeGroup = z.enum(['child', 'adult', 'senior']);
@@ -30,6 +46,22 @@ export const Purifier = z.enum(['available', 'unavailable', 'unknown']);
 export const ActivityKind = z.enum(['work', 'school', 'exercise', 'errands', 'other']);
 export const DayPattern = z.enum(['weekdays', 'weekends', 'daily']);
 export const Flexibility = z.enum(['fixed', 'flexible']);
+
+/**
+ * Occupation category describing the member's primary work environment.
+ * Used to contextualise outdoor-exposure risk in AI recommendations.
+ * `outdoor_worker` members receive stronger shift-activity and protection guidance.
+ */
+export const OccupationType = z.enum([
+  'indoor_office',
+  'outdoor_worker',
+  'student',
+  'homemaker',
+  'other',
+  'unspecified',
+]);
+export type OccupationType = z.infer<typeof OccupationType>;
+
 export const MAX_HOUSEHOLDS = 10;
 export const MAX_MEMBERS = 20;
 export const MAX_ACTIVITIES = 12;
@@ -53,6 +85,8 @@ export const Member = z
   .strictObject({
     ageGroup: AgeGroup,
     sensitivity: Sensitivity,
+    /** Work environment category used to weight outdoor-exposure guidance. */
+    occupation: OccupationType.default('unspecified'),
     commuteMode: CommuteMode,
     distanceKm: z.number().min(0).max(500).nullable(),
     activities: z.array(Activity).max(MAX_ACTIVITIES),
@@ -157,6 +191,7 @@ export function previewCloudHousehold(profile: unknown) {
     members: members.map((member) => ({
       ageGroup: member.ageGroup,
       sensitivity: member.sensitivity,
+      occupation: member.occupation,
       commuteMode: member.commuteMode,
       distanceBand:
         member.distanceKm === null

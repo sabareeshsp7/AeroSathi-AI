@@ -1,3 +1,19 @@
+/**
+ * @module engine
+ * @description Grounded AI recommendation engine for AeroSathi.
+ *
+ * Security model:
+ * - User questions are classified locally; `unsupported` topics are blocked before provider calls.
+ * - Raw question text is never included in provider prompts; only structured evidence IDs are sent.
+ * - Provider output is validated against an allow-listed action/citation schema before use.
+ * - Concurrency, hourly call limits, and prompt-size limits prevent abuse.
+ * - Household profile data is kept out of Gemini and requires per-request Azure-only consent.
+ *
+ * Data-integrity:
+ * - Every recommendation cites an official source document reviewable in `knowledge.ts`.
+ * - Forecast evidence is window-scoped; non-window evidence cannot reference forecast timestamps.
+ * - Invalid or oversized model output falls back to deterministic rule-based picks.
+ */
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import {
@@ -43,6 +59,12 @@ const modeTopics: Record<AiMode, AiTopic> = {
   'indoor-guidance': 'indoor',
 };
 
+/**
+ * Selects the action IDs available for the given topic and intent.
+ *
+ * Returns an empty array when the topic is `unsupported` and not on the
+ * Azure-only protected path, ensuring no cloud call is made.
+ */
 function actionCandidates(
   request: AiRequest,
   topic: AiTopic,
@@ -58,6 +80,15 @@ function actionCandidates(
   return intentCandidates[intent] ?? candidates[topic === 'unsupported' ? 'outdoor' : topic];
 }
 
+/**
+ * Validates raw provider JSON output against the action/citation/evidence allow-list.
+ *
+ * Throws a descriptive error on the first integrity violation so the engine can
+ * fall back to rule-based picks without exposing the failure reason to the client.
+ *
+ * @throws {Error} `oversized_output` | `unknown_or_repeated_action` |
+ *                 `unverified_citation` | `unverified_timing` | `unverified_evidence`
+ */
 function validate(text: string, allowed: readonly ActionId[], context: Context) {
   if (text.length > 12_000) throw new Error('oversized_output');
   const parsed = selection.parse(JSON.parse(text) as unknown);
@@ -109,6 +140,19 @@ function rulePicks(allowed: readonly ActionId[], context: Context): Picks {
   }));
 }
 
+/**
+ * Creates the AeroSathi AI recommendation engine.
+ *
+ * The engine coordinates question classification, evidence retrieval, provider
+ * selection, structured output validation, and fallback to rule-based picks.
+ * It is stateful only for the in-process request cache and hourly call budget.
+ *
+ * @param providers - Ordered list of AI providers; Azure OpenAI is tried first.
+ * @param options   - Hourly limit, timeout, and max-token overrides (mostly for tests).
+ * @param azureOnly - When `true`, enables the protected authenticated path that accepts
+ *                    household personalization and requires a model-generated answer.
+ * @returns `answer` function for responding to AI requests, plus a `usage` inspector.
+ */
 export function createAiEngine(
   providers: readonly AiProvider[],
   options = aiOptions(),

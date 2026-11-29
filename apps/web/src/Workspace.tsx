@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DataUnavailable, PageHeader } from './components';
 import { groups, pages } from './routes';
 import { EnvironmentalDashboard } from './environment/Dashboard';
@@ -285,10 +285,44 @@ function LocalizedApp({ pathname }: { pathname: string }) {
   );
 }
 
+class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main id="main" className="content" role="alert">
+          <section className="panel">
+            <h1>Something went wrong</h1>
+            <p>An unexpected display error occurred. Reload the page or return to the dashboard.</p>
+            <div className="row">
+              <a className="button primary" href="/dashboard">
+                Open dashboard
+              </a>
+              <button
+                type="button"
+                className="button"
+                onClick={() => this.setState({ hasError: false })}
+              >
+                Try again
+              </button>
+            </div>
+          </section>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function App({ pathname = window.location.pathname }: { pathname?: string }) {
   return (
-    <LanguageProvider>
-      <LocalizedApp pathname={pathname} />
-    </LanguageProvider>
+    <AppErrorBoundary>
+      <LanguageProvider>
+        <LocalizedApp pathname={pathname} />
+      </LanguageProvider>
+    </AppErrorBoundary>
   );
 }

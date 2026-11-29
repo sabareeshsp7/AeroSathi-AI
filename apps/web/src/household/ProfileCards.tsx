@@ -5,6 +5,7 @@ import {
   ageLabels,
   commuteLabels,
   languageLabels,
+  occupationLabels,
   purifierLabels,
   sensitivityLabels,
   ventilationLabels,
@@ -61,7 +62,12 @@ export function ProfileCards({ profile }: { profile: Household }) {
               Member {index + 1} · {ageLabels[member.ageGroup]}
             </h3>
             <p>
-              {sensitivityLabels[member.sensitivity]} · {commuteLabels[member.commuteMode]}
+              {sensitivityLabels[member.sensitivity]}
+              {member.occupation !== 'unspecified'
+                ? ` · ${occupationLabels[member.occupation]}`
+                : ''}
+              {' · '}
+              {commuteLabels[member.commuteMode]}
               {member.distanceKm !== null ? ` · ${member.distanceKm} km one way` : ''}
             </p>
             {member.activities.length > 0 && (

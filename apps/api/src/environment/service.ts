@@ -1,3 +1,20 @@
+/**
+ * @module service
+ * @description Composite environmental data service for AeroSathi.
+ *
+ * Provider priority for `current()`:
+ * 1. CPCB (Indian official measured data) — requires `DATA_GOV_IN_API_KEY`
+ * 2. OpenAQ v3 (global measured data) — requires `OPENAQ_API_KEY`
+ * 3. Open-Meteo regional air model estimates (public, free, non-commercial)
+ * 4. Stale measured data (explicitly labelled)
+ * 5. `mode: 'unavailable'` with issue list
+ *
+ * Data-integrity rules:
+ * - Indian AQI is never merged with US AQI; each provider's index is preserved as-is.
+ * - Stale readings are always labelled; they are never presented as current.
+ * - Model estimates are explicitly flagged `dataType: 'estimated'` throughout the pipeline.
+ * - Provider errors are captured individually in the `issues` list; partial success is returned.
+ */
 import type { Point, Sample } from '../../../../packages/contracts/src/environment.js';
 import { createClient, ProviderError, type Provider, type Client } from './client.js';
 import { cpcb } from './cpcb.js';

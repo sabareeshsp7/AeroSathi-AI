@@ -54,3 +54,11 @@ export const activityLabels = {
 };
 export const dayLabels = { weekdays: 'Weekdays', weekends: 'Weekends', daily: 'Every day' };
 export const flexibilityLabels = { fixed: 'Fixed time', flexible: 'Flexible time' };
+export const occupationLabels = {
+  unspecified: 'Prefer not to specify',
+  indoor_office: 'Indoor / Office',
+  outdoor_worker: 'Outdoor worker',
+  student: 'Student',
+  homemaker: 'Homemaker',
+  other: 'Other',
+};

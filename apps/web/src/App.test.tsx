@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { App } from './Workspace';
 import { pages } from './routes';
-import { AQIBadge, ForecastChart } from './components';
+import {
+  AQIBadge,
+  DataUnavailable,
+  EmptyState,
+  ErrorState,
+  ForecastChart,
+  FreshnessIndicator,
+  LoadingSkeleton,
+  PollutantCard,
+  RecommendationCard,
+  SelectField,
+} from './components';
 
 describe('App', () => {
   it('is a component without fabricating environmental values', () => {
@@ -60,5 +71,44 @@ describe('App', () => {
         </ForecastChart>,
       ),
     ).toContain('No forecast values');
+  });
+
+  it('renders all five UI states and provenance primitives accessibly', () => {
+    expect(renderToStaticMarkup(<LoadingSkeleton label="Loading" />)).toContain('role="status"');
+    expect(renderToStaticMarkup(<EmptyState title="Empty" description="None" />)).toContain('None');
+    const errorHtml = renderToStaticMarkup(
+      <ErrorState title="Failed" description="Try again" onRetry={() => undefined} />,
+    );
+    expect(errorHtml).toContain('role="alert"');
+    expect(errorHtml).toContain('Retry');
+    expect(renderToStaticMarkup(<DataUnavailable description="Pending" />)).toContain(
+      'Unavailable',
+    );
+    expect(
+      renderToStaticMarkup(<FreshnessIndicator timestamp="2026-11-30T00:00:00Z" cached />),
+    ).toContain('Cached');
+    expect(
+      renderToStaticMarkup(
+        <PollutantCard name="PM2.5" value={42} unit="µg/m³">
+          <span>Observed</span>
+        </PollutantCard>,
+      ),
+    ).toContain('42 µg/m³');
+    expect(
+      renderToStaticMarkup(
+        <RecommendationCard
+          title="Shift walk"
+          description="Move to morning"
+          impact="Lower exposure"
+        />,
+      ),
+    ).toContain('Lower exposure');
+    expect(
+      renderToStaticMarkup(
+        <SelectField label="Assistant mode" value="chat" onChange={() => undefined}>
+          <option value="chat">Chat</option>
+        </SelectField>,
+      ),
+    ).toContain('<label');
   });
 });

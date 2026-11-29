@@ -17,6 +17,7 @@ const profile: Profile = {
     {
       ageGroup: 'child',
       sensitivity: 'unspecified',
+      occupation: 'student',
       commuteMode: 'public_transit',
       distanceKm: 12.1,
       activities: [
@@ -100,10 +101,20 @@ describe('household validation', () => {
     ).toBeNull();
     const minimized = prepareCloudHousehold(profile, consent, true);
     expect(minimized?.members[0]).toMatchObject({
+      occupation: 'student',
       distanceBand: '5_to_20_km',
       activities: [{ timeBand: 'morning', durationBand: 'over_90_min' }],
     });
     for (const value of [profile.id, profile.city, '08:15', '12.1', 'grantedAt'])
       expect(JSON.stringify(minimized)).not.toContain(value);
+  });
+
+  it('defaults omitted occupation to unspecified and rejects unknown occupations', () => {
+    const parsed = Member.safeParse({ ...profile.members[0], occupation: undefined });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.occupation).toBe('unspecified');
+    expect(Member.safeParse({ ...profile.members[0], occupation: 'astronaut' }).success).toBe(
+      false,
+    );
   });
 });

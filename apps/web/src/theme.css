@@ -380,3 +380,18 @@ dialog::backdrop {
     min-height: 44px;
   }
 }
+input[type='checkbox'],
+input[type='radio'] {
+  min-width: 1.25rem;
+  min-height: 1.25rem;
+  accent-color: var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

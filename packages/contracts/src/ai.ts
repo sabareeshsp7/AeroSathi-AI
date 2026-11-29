@@ -1,3 +1,15 @@
+/**
+ * @module ai
+ * @description AI request/response contracts for AeroSathi's grounded recommendation engine.
+ *
+ * All schemas are validated at ingress with Zod. No AI output bypasses validation.
+ * Raw user questions are never forwarded to providers; only structured evidence is sent.
+ *
+ * Data-integrity rules:
+ * - Every recommendation carries citation IDs traceable to official sources.
+ * - Household data is minimized before cloud transmission and requires per-request consent.
+ * - Medical, injection-attempt, and out-of-scope questions are classified locally and blocked.
+ */
 import { z } from 'zod';
 import {
   ActivityKind,
@@ -11,13 +23,22 @@ import {
   Language,
   MAX_ACTIVITIES,
   MAX_MEMBERS,
+  OccupationType,
   Sensitivity,
 } from './household.js';
 
+/** Interaction modes that determine which AI actions and system prompt are applied. */
 export const AiMode = z.enum(['recommendations', 'chat', 'daily-plan', 'indoor-guidance']);
 export type AiMode = z.infer<typeof AiMode>;
+
+/**
+ * High-level topic category derived from question classification.
+ * `unsupported` blocks forwarding to any cloud provider.
+ */
 export const AiTopic = z.enum(['outdoor', 'schedule', 'indoor', 'commute', 'aqi', 'unsupported']);
 export type AiTopic = z.infer<typeof AiTopic>;
+
+/** Fine-grained user intent used to select the most relevant action candidates. */
 export const AiIntent = z.enum([
   'interpret_aqi',
   'lower_pollution_window',
@@ -26,6 +47,8 @@ export const AiIntent = z.enum([
   'general',
 ]);
 export type AiIntent = z.infer<typeof AiIntent>;
+
+/** Specific environmental parameter the user asked about; narrows evidence retrieval. */
 const AirFocus = z.enum([
   'pm25',
   'pm10',
@@ -42,6 +65,16 @@ const AirFocus = z.enum([
 ]);
 export type AirFocus = z.infer<typeof AirFocus>;
 
+/**
+ * Extracts a specific environmental parameter focus from a natural-language question.
+ *
+ * Uses pattern matching so the question is never sent verbatim to any cloud provider.
+ * Returns `undefined` when no recognised parameter is found — callers should treat
+ * an absent focus as "general environmental context" rather than missing data.
+ *
+ * @param question - Raw user question (may be in English, Hindi, Kannada, or Tamil).
+ * @returns Matched `AirFocus` key, or `undefined` when the question is unfocused.
+ */
 export function airQuestionFocus(question: string): AirFocus | undefined {
   const text = question.toLowerCase();
   const patterns = [
@@ -76,6 +109,7 @@ export const MinimizedHousehold = z.strictObject({
       z.strictObject({
         ageGroup: AgeGroup,
         sensitivity: Sensitivity,
+        occupation: OccupationType.default('unspecified'),
         commuteMode: CommuteMode,
         distanceBand: z.enum(['up_to_5_km', '5_to_20_km', 'over_20_km']).nullable(),
         activities: z
@@ -128,6 +162,23 @@ export const AiRequest = z
   );
 export type AiRequest = z.infer<typeof AiRequest>;
 
+/**
+ * Classifies a user question into a high-level `AiTopic`.
+ *
+ * Rules evaluated in priority order (most restrictive first):
+ * 1. Multilingual medical/emergency patterns → `unsupported`
+ * 2. English injection-attempt and medical keywords → `unsupported`
+ * 3. Schedule/forecast intent → `schedule`
+ * 4. Indoor air quality intent → `indoor`
+ * 5. Commute/transport intent → `commute`
+ * 6. Specific pollutant or AQI reading intent → `aqi`
+ * 7. Multilingual indoor/commute/schedule/outdoor patterns
+ * 8. General outdoor pollution → `outdoor`
+ * 9. Fallback → `unsupported` (no cloud forwarding)
+ *
+ * @param question - Natural-language question from the user (up to 400 chars).
+ * @returns Topic category; `unsupported` means the question must not be forwarded.
+ */
 export function classifyAirQuestion(question: string): AiTopic {
   const text = question.toLowerCase();
   if (/निदान|दवा|आपात|सीने में दर्द|ಔಷಧ|ತುರ್ತು|ಎದೆ ನೋವು|மருந்து|அவசர|மார்பு வலி/.test(text))
@@ -156,6 +207,15 @@ export function classifyAirQuestion(question: string): AiTopic {
   return 'unsupported';
 }
 
+/**
+ * Narrows within a supported topic to a specific user intent.
+ *
+ * Used to rank action candidates before the cloud provider is called.
+ * Falls back to `general` for recognised but unfocused questions.
+ *
+ * @param question - User question already confirmed as supported by `classifyAirQuestion`.
+ * @returns Fine-grained intent label for action candidate selection.
+ */
 export function classifyAirIntent(question: string): AiIntent {
   const text = question.toLowerCase();
   if (

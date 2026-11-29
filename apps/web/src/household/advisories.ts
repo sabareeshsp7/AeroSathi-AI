@@ -8,6 +8,10 @@ export function memberAdvisories(member: Member) {
     advice.push('Check local conditions before outings and keep a backup plan for flexible trips.');
   if (member.sensitivity === 'extra_caution')
     advice.push('Use your extra-caution preference when comparing outdoor time windows.');
+  if (member.occupation === 'outdoor_worker')
+    advice.push(
+      'Outdoor work increases time spent in ambient air; check hourly conditions and take indoor breaks when available.',
+    );
   if (member.activities.some((activity) => activity.kind === 'exercise'))
     advice.push('Compare the forecast around exercise time and keep an indoor alternative.');
   if (member.activities.some((activity) => activity.flexibility === 'fixed'))

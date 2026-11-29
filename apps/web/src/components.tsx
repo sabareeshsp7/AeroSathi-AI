@@ -1,8 +1,26 @@
+/**
+ * @module components
+ * @description Shared presentational primitives for AeroSathi AI.
+ *
+ * All five required UI states are represented:
+ * - **Loading**: `LoadingSkeleton`
+ * - **Success**: `MetricCard`, `PollutantCard`, `ForecastChart`, `RecommendationCard`
+ * - **Empty**: `EmptyState`, `ForecastChart` (zero-point fallback)
+ * - **Error**: `ErrorState` (with optional retry action)
+ * - **Degraded / unavailable**: `DataUnavailable`
+ *
+ * Accessibility:
+ * - Every interactive element meets the 44 × 44 px minimum touch target.
+ * - `role="alert"` is used for error states; `role="status"` for loading.
+ * - All form controls are labelled via `SelectField`'s linked `<label>`.
+ * - `aria-hidden` is applied only to purely decorative elements.
+ */
 import { useLanguage } from './locale-core';
 import { useId, type ReactNode, type Ref, type SelectHTMLAttributes } from 'react';
 
 type Copy = { title: string; description?: string | undefined };
 
+/** Page-level heading rendered above each workspace panel. */
 export function PageHeader({ title, description }: Copy) {
   return (
     <header className="page-header">
@@ -30,6 +48,10 @@ export function MetricCard({
   );
 }
 
+/**
+ * AQI badge that always displays the index standard so values are never
+ * misread across incompatible scales (Indian CPCB ≠ US AQI ≠ European AQI).
+ */
 export function AQIBadge({
   value,
   standard,
@@ -73,6 +95,11 @@ export function SourceBadge({ name, url }: { name: string; url: string }) {
   );
 }
 
+/**
+ * Provenance badge that labels whether data was freshly retrieved or served
+ * from cache.  Wraps the timestamp in a semantic `<time>` element so assistive
+ * technology can announce it correctly.
+ */
 export function FreshnessIndicator({
   timestamp,
   cached = false,
@@ -88,6 +115,13 @@ export function FreshnessIndicator({
   );
 }
 
+/**
+ * Accessible forecast table with an inline `<meter>` bar for each row.
+ * Returns `EmptyState` when `points` is empty or contains no finite values,
+ * preventing blank charts from being mistaken for real data.
+ *
+ * Data-integrity: filters out non-finite and negative values before rendering.
+ */
 export function ForecastChart({
   title,
   unit,
@@ -171,6 +205,11 @@ export function EmptyState({ title, description }: Copy) {
   );
 }
 
+/**
+ * Error boundary fallback for recoverable API failures.
+ * Includes an optional retry button; omit `onRetry` for non-retriable errors
+ * (e.g. `not_configured`).
+ */
 export function ErrorState({ title, description, onRetry }: Copy & { onRetry?: () => void }) {
   const { t } = useLanguage();
   return (

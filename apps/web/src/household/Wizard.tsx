@@ -9,6 +9,7 @@ function newMember(): DraftMember {
   return {
     ageGroup: '',
     sensitivity: 'unspecified',
+    occupation: 'unspecified',
     commuteMode: 'none',
     distanceKm: null,
     activities: [],

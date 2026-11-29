@@ -6,6 +6,7 @@ import {
   commuteLabels,
   dayLabels,
   flexibilityLabels,
+  occupationLabels,
   sensitivityLabels,
 } from './copy';
 
@@ -53,6 +54,12 @@ export function MemberEditor({
           value={member.sensitivity}
           options={sensitivityLabels}
           onChange={(sensitivity) => update({ ...member, sensitivity })}
+        />
+        <Choice
+          label="Occupation / daily setting"
+          value={member.occupation}
+          options={occupationLabels}
+          onChange={(occupation) => update({ ...member, occupation })}
         />
         <Choice
           label="Commuting mode"

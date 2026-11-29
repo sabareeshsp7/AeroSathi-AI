@@ -43,6 +43,14 @@ const reasons: Record<NonNullable<AiResponse['reason']>, string> = {
   unsupported_question:
     'Try a question about local air quality, forecast timing, commuting, or indoor air. This assistant does not provide medical advice.',
 };
+const urgentGuidance: Record<Locale, string> = {
+  en: 'If anyone is experiencing chest pain, severe breathlessness, or a medical emergency, seek urgent medical care or call India emergency services (112 / 108) immediately.',
+  hi: 'यदि किसी को सीने में दर्द, सांस लेने में गंभीर कठिनाई या आपात स्थिति है, तो तुरंत चिकित्सा सहायता लें या आपातकालीन सेवा (112 / 108) पर कॉल करें।',
+  kn: 'ಯಾರಿಗಾದರೂ ಎದೆ ನೋವು, ತೀವ್ರ ಉಸಿರಾಟದ ತೊಂದರೆ ಅಥವಾ ವೈದ್ಯಕೀಯ ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಇದ್ದರೆ ತಕ್ಷಣ ವೈದ್ಯಕೀಯ ಸಹಾಯ ಪಡೆಯಿರಿ ಅಥವಾ 112 / 108 ಗೆ ಕರೆ ಮಾಡಿ.',
+  ta: 'யாருக்கேனும் மார்பு வலி, கடுமையான மூச்சுத் திணறல் அல்லது மருத்துவ அவசரநிலை இருந்தால் உடனடியாக மருத்துவ உதவி பெறுங்கள் அல்லது 112 / 108 எண்ணை அழைக்கவும்.',
+};
+const urgentPattern =
+  /chest pain|breathless\w*|inhaler|emergency|सीने में दर्द|आपात|दवा|ಎದೆ ನೋವು|ತುರ್ತು|ಔಷಧ|மார்பு வலி|அவசர|மருந்து/i;
 
 async function ask(mode: AiMode, request: AiRequest) {
   const response = await fetch('/api/ai/' + mode, {
@@ -63,6 +71,11 @@ function Answer({ reply, locale }: { reply: AiResponse; locale: Locale }) {
       <h3>{t(originLabels[reply.origin])}</h3>
       {reply.answer && <p lang={locale}>{reply.answer}</p>}
       {reply.reason && <p>{t(reasons[reply.reason])}</p>}
+      {reply.reason === 'unsupported_question' && (
+        <p className="dashboard-banner" role="alert" lang={locale}>
+          {urgentGuidance[locale]}
+        </p>
+      )}
       <p>{reply.location ?? t('General guidance')}</p>
       {reply.recommendations.map((rec) => (
         <article className="assistant-card" key={rec.title}>
@@ -362,6 +375,11 @@ export function Assistant({
         </form>
       </section>
       {busy && <LoadingSkeleton label="Checking environmental data and guidance" />}
+      {mode === 'chat' && urgentPattern.test(question) && (
+        <p className="dashboard-banner" role="alert" lang={locale}>
+          {urgentGuidance[locale]}
+        </p>
+      )}
       {problem && (
         <p className="dashboard-banner" role="alert">
           {problem}
