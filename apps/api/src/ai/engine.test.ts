@@ -174,7 +174,8 @@ it.each([
     mode: 'daily-plan',
     topic: 'schedule',
     evidence: [{ id: 'f0', timestamp }],
-    windows: [{ id: 'w0', start, end }],
+    windows: [{ id: 'w0', start, end, evidenceIds: valid ? ['f0'] : [] }],
+    currentEvidenceIds: [],
   });
   expect(result).toMatchObject({
     status: 200,
