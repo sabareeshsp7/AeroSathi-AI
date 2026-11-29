@@ -1,7 +1,11 @@
+/**
+ * @module Dashboard
+ * @description Main environmental intelligence dashboard combining measured station readings,
+ * regional model estimates, hourly/multi-day forecasts, smog persistence, and AI briefing.
+ */
 import { useLanguage } from '../locale-core';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { z } from 'zod';
 import {
   displayUsAqi,
   forecastTrend,
@@ -24,78 +28,12 @@ import {
   type Place,
 } from './api';
 import { EnvironmentalChart } from './Chart';
+import { IndicativeIndex } from './IndicativeIndex';
 import { LocationPicker } from './LocationPicker';
 import { PanelState, Readings, Sources } from './panels';
 import { DataTrust } from '../intelligence/DataTrust';
 import { Stations } from './Stations';
 import { Assistant } from '../assistant/Assistant';
-
-const indexResponse = z.object({
-  data: z
-    .object({
-      value: z.number().nullable(),
-      category: z.string().nullable(),
-      asOf: z.iso.datetime(),
-      standard: z.literal('Indian CPCB'),
-      origin: z.literal('locally_calculated_indicative'),
-      dominant: z.array(z.string()),
-      unavailableSensors: z.number(),
-      station: z.object({
-        stationName: z.string(),
-        attribution: z.string(),
-        sourceUrl: z.url({ protocol: /^https$/ }),
-      }),
-    })
-    .nullable(),
-});
-
-function IndicativeIndex({ locationId, timezone }: { locationId: string; timezone: string }) {
-  const [requested, setRequested] = useState(false);
-  const query = useQuery(
-    environmentalQuery(
-      'air-quality/stations/indicative-aqi',
-      { locationId },
-      indexResponse,
-      requested,
-      300_000,
-    ),
-  );
-  const result = query.data?.data;
-  return (
-    <div className="aqi-summary">
-      {result?.value != null && result.category ? (
-        <>
-          <AQIBadge value={result.value} category={result.category} standard={result.standard} />
-          <p>Locally calculated indicative AQI · {localTime(result.asOf, timezone)}</p>
-          <p>
-            {result.station.stationName} · {result.station.attribution}
-          </p>
-          <p>
-            Dominant pollutants:{' '}
-            {result.dominant.map((name) => labels[name] ?? name).join(', ') || 'Unavailable'}
-          </p>
-        </>
-      ) : (
-        <p>
-          Indian CPCB AQI unavailable.{' '}
-          {query.isSuccess
-            ? 'The station did not return sufficient qualifying hourly observations.'
-            : 'An indicative calculation needs qualifying hourly observations.'}
-        </p>
-      )}
-      {Boolean(result?.unavailableSensors) && (
-        <p role="status">Some station sensor histories could not be retrieved.</p>
-      )}
-      {requested ? (
-        <PanelState query={query} label="indicative AQI" />
-      ) : (
-        <button className="button" type="button" onClick={() => setRequested(true)}>
-          Calculate indicative AQI
-        </button>
-      )}
-    </div>
-  );
-}
 
 function Forecast({
   rows,

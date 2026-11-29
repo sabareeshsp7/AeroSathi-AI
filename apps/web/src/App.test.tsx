@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { App } from './Workspace';
 import { pages } from './routes';
+import { CommuteOptimization } from './planning/CommuteOptimization';
+import { LanguageProvider } from './locale';
+import { PanelState, Readings, Sources } from './environment/panels';
 import {
   AQIBadge,
   DataUnavailable,
@@ -110,5 +113,72 @@ describe('App', () => {
         </SelectField>,
       ),
     ).toContain('<label');
+  });
+
+  it('renders CommuteOptimization for car, walk, none, and unconfigured modes', () => {
+    const base = {
+      ageGroup: 'adult' as const,
+      sensitivity: 'standard' as const,
+      occupation: 'indoor_office' as const,
+      activities: [],
+    };
+    expect(
+      renderToStaticMarkup(
+        <CommuteOptimization member={{ ...base, commuteMode: 'none', distanceKm: null }} />,
+      ),
+    ).toBe('');
+    const carHtml = renderToStaticMarkup(
+      <CommuteOptimization member={{ ...base, commuteMode: 'car', distanceKm: 10 }} />,
+    );
+    expect(carHtml).toContain('20 km');
+    expect(carHtml).toContain('Switching to bus proxy');
+    expect(
+      renderToStaticMarkup(
+        <CommuteOptimization member={{ ...base, commuteMode: 'walk', distanceKm: 2 }} />,
+      ),
+    ).toContain('zero tailpipe emissions');
+    expect(
+      renderToStaticMarkup(
+        <CommuteOptimization member={{ ...base, commuteMode: 'motorcycle', distanceKm: 5 }} />,
+      ),
+    ).toContain('No standard emission factor is configured');
+  });
+
+  it('renders PanelState, Readings, and Sources across empty, loading, and error states', () => {
+    const baseQuery = {
+      isPending: false,
+      isError: false,
+      data: undefined,
+      error: null,
+      refetch: async () => undefined,
+    };
+    expect(
+      renderToStaticMarkup(
+        <LanguageProvider>
+          <PanelState query={{ ...baseQuery, isPending: true }} label="weather" />
+        </LanguageProvider>,
+      ),
+    ).toContain('role="status"');
+    expect(
+      renderToStaticMarkup(
+        <LanguageProvider>
+          <PanelState query={{ ...baseQuery, isError: true }} label="weather" />
+        </LanguageProvider>,
+      ),
+    ).toContain('Retry');
+    expect(
+      renderToStaticMarkup(
+        <LanguageProvider>
+          <Readings data={[]} timezone="Asia/Kolkata" />
+        </LanguageProvider>,
+      ),
+    ).toContain('No readings returned.');
+    expect(
+      renderToStaticMarkup(
+        <LanguageProvider>
+          <Sources data={[]} timezone="Asia/Kolkata" />
+        </LanguageProvider>,
+      ),
+    ).toContain('Source and freshness details appear');
   });
 });

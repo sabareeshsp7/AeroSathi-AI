@@ -137,7 +137,7 @@ function Answer({ reply, locale }: { reply: AiResponse; locale: Locale }) {
               return (
                 source && (
                   <li key={id}>
-                    <a href={source.url} rel="noreferrer">
+                    <a href={source.url} rel="noopener noreferrer">
                       {source.title}
                     </a>
                     <span>
@@ -389,6 +389,7 @@ export function Assistant({
         className="assistant-turns"
         role="log"
         aria-label={t('Conversation')}
+        aria-live="polite"
         aria-relevant="additions"
       >
         {turns.map((turn, index) => (

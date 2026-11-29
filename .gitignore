@@ -25,3 +25,5 @@ Thumbs.db
 __azurite_db*__
 __blobstorage__/
 __queuestorage__/
+
+.vercel

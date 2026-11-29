@@ -140,6 +140,121 @@ function rulePicks(allowed: readonly ActionId[], context: Context): Picks {
   }));
 }
 
+/** Builds the sanitized public prompt object sent to AI providers (never includes raw PII). */
+function buildPublicPrompt(params: {
+  azureOnly: boolean;
+  request: AiRequest;
+  context: Context;
+  mode: AiMode;
+  locale: NonNullable<AiRequest['locale']>;
+  topic: AiTopic;
+  intent: ReturnType<typeof classifyAirIntent>;
+  allowed: readonly ActionId[];
+  docs: ReturnType<typeof retrieveKnowledge>;
+}) {
+  const { azureOnly, request, context, mode, locale, topic, intent, allowed, docs } = params;
+  const canUseWindows = allowed.includes('shift_activity');
+  return {
+    ...(azureOnly ? { question: request.question, city: context.location } : {}),
+    ...(request.focus ? { requestedField: request.focus } : {}),
+    mode,
+    locale,
+    topic,
+    intent,
+    ...(request.scenario ? { scenario: request.scenario } : {}),
+    environmentalStatus: context.status,
+    pm25Trend: context.trend,
+    actions: allowed.map((id) => ({
+      id,
+      title: localizedAction(id, locale).title,
+      citationIds: actions[id].citationIds,
+    })),
+    currentEvidenceIds: context.facts
+      .filter((fact) => fact.dataType !== 'forecast')
+      .map((fact) => fact.id),
+    evidence: context.facts
+      .filter((fact) => canUseWindows || fact.dataType !== 'forecast')
+      .map(
+        ({
+          id,
+          value,
+          label,
+          unit,
+          dataType,
+          cached,
+          standard,
+          timestamp,
+          source,
+          retrievedAt,
+        }) => ({
+          id,
+          value,
+          label,
+          unit,
+          dataType,
+          cached,
+          standard,
+          timestamp,
+          source,
+          retrievedAt,
+        }),
+      ),
+    windows: (canUseWindows ? context.windows : []).map(({ start, end, uncertainty }, i) => ({
+      id: 'w' + i,
+      start,
+      end,
+      uncertainty,
+      evidenceIds: context.facts
+        .filter(
+          (fact) => fact.dataType === 'forecast' && fact.timestamp >= start && fact.timestamp < end,
+        )
+        .map((fact) => fact.id),
+    })),
+    documents: docs.map(({ id, content, geography }) => ({ id, content, geography })),
+  };
+}
+
+/** Maps validated action picks into localized, evidence-backed response recommendations. */
+function buildRecommendations(params: {
+  picks: Picks;
+  request: AiRequest;
+  context: Context;
+  locale: NonNullable<AiRequest['locale']>;
+  profile: NonNullable<AiRequest['personalization']>['profile'] | undefined;
+}) {
+  const { picks, request, context, locale, profile } = params;
+  const [unavailable, stale, uncertain] = localizedCautions(locale);
+  const focusFacts = request.focus
+    ? context.facts
+        .filter((fact) => fact.label === request.focus && fact.dataType !== 'forecast')
+        .slice(0, 2)
+    : [];
+  return picks.map((pick) => {
+    const action = localizedAction(pick.actionId as ActionId, locale);
+    const window = context.windows.find((_, index) => 'w' + index === pick.windowId);
+    return {
+      ...action,
+      evidence: [
+        ...new Map(
+          [
+            ...focusFacts,
+            ...context.facts.filter((fact) => pick.evidenceIds.includes(fact.id)),
+          ].map((fact) => [fact.id, fact]),
+        ).values(),
+      ].slice(0, 4),
+      timing: window ? { start: window.start, end: window.end, timezone: 'Asia/Kolkata' } : null,
+      affectedProfile: [...new Set(profile?.members.map((member) => member.ageGroup) ?? [])],
+      limitations: [
+        ...action.limitations,
+        ...(context.status === 'unavailable' ? [unavailable!] : []),
+        ...(context.status === 'stale' ? [stale!] : []),
+        ...(window ? [uncertain!] : []),
+      ],
+      citationIds: [...new Set(pick.citationIds)],
+    };
+  });
+}
+
 /**
  * Creates the AeroSathi AI recommendation engine.
  *
@@ -241,67 +356,17 @@ export function createAiEngine(
     );
     const profile = request.personalization?.profile;
     const locale = request.locale ?? 'en';
-    const [unavailable, stale, uncertain] = localizedCautions(locale);
-    const canUseWindows = allowed.includes('shift_activity');
-    const publicPrompt = {
-      ...(azureOnly ? { question: request.question, city: context.location } : {}),
-      ...(request.focus ? { requestedField: request.focus } : {}),
+    const publicPrompt = buildPublicPrompt({
+      azureOnly,
+      request,
+      context,
       mode,
       locale,
       topic,
       intent,
-      ...(request.scenario ? { scenario: request.scenario } : {}),
-      environmentalStatus: context.status,
-      pm25Trend: context.trend,
-      actions: allowed.map((id) => ({
-        id,
-        title: localizedAction(id, locale).title,
-        citationIds: actions[id].citationIds,
-      })),
-      currentEvidenceIds: context.facts
-        .filter((fact) => fact.dataType !== 'forecast')
-        .map((fact) => fact.id),
-      evidence: context.facts
-        .filter((fact) => canUseWindows || fact.dataType !== 'forecast')
-        .map(
-          ({
-            id,
-            value,
-            label,
-            unit,
-            dataType,
-            cached,
-            standard,
-            timestamp,
-            source,
-            retrievedAt,
-          }) => ({
-            id,
-            value,
-            label,
-            unit,
-            dataType,
-            cached,
-            standard,
-            timestamp,
-            source,
-            retrievedAt,
-          }),
-        ),
-      windows: (canUseWindows ? context.windows : []).map(({ start, end, uncertainty }, i) => ({
-        id: 'w' + i,
-        start,
-        end,
-        uncertainty,
-        evidenceIds: context.facts
-          .filter(
-            (fact) =>
-              fact.dataType === 'forecast' && fact.timestamp >= start && fact.timestamp < end,
-          )
-          .map((fact) => fact.id),
-      })),
-      documents: docs.map(({ id, content, geography }) => ({ id, content, geography })),
-    };
+      allowed,
+      docs,
+    });
     let reason: AiResponse['reason'] = !allowed.length
       ? 'unsupported_question'
       : !request.cloud
@@ -363,35 +428,7 @@ export function createAiEngine(
       }
     }
     const picks = generated?.picks ?? (azureOnly ? [] : rulePicks(allowed, context));
-    const focusFacts = request.focus
-      ? context.facts
-          .filter((fact) => fact.label === request.focus && fact.dataType !== 'forecast')
-          .slice(0, 2)
-      : [];
-    const recommendations = picks.map((pick) => {
-      const action = localizedAction(pick.actionId as ActionId, locale);
-      const window = context.windows.find((_, index) => 'w' + index === pick.windowId);
-      return {
-        ...action,
-        evidence: [
-          ...new Map(
-            [
-              ...focusFacts,
-              ...context.facts.filter((fact) => pick.evidenceIds.includes(fact.id)),
-            ].map((fact) => [fact.id, fact]),
-          ).values(),
-        ].slice(0, 4),
-        timing: window ? { start: window.start, end: window.end, timezone: 'Asia/Kolkata' } : null,
-        affectedProfile: [...new Set(profile?.members.map((member) => member.ageGroup) ?? [])],
-        limitations: [
-          ...action.limitations,
-          ...(context.status === 'unavailable' ? [unavailable!] : []),
-          ...(context.status === 'stale' ? [stale!] : []),
-          ...(window ? [uncertain!] : []),
-        ],
-        citationIds: [...new Set(pick.citationIds)],
-      };
-    });
+    const recommendations = buildRecommendations({ picks, request, context, locale, profile });
     const citations = new Set(recommendations.flatMap((rec) => rec.citationIds));
     return AiResponse.parse({
       mode,

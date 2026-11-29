@@ -1,14 +1,16 @@
+/**
+ * @module Routine
+ * @description Daily household routine planner combining fixed commitments, forecast-qualified
+ * lower-pollution window suggestions, and daily commute emissions context.
+ */
 import { useLanguage } from '../locale-core';
 import { useState } from 'react';
 import {
   Activity,
-  emissionFactors,
   indiaDay,
   minuteOfDay,
   planDay,
-  tripEmissions,
   type Activity as Entry,
-  type Member,
   type Sample,
 } from '@aerosathi/contracts';
 import { LoadingSkeleton, SelectField } from '../components';
@@ -16,6 +18,7 @@ import { localTime } from '../environment/api';
 import { Assistant } from '../assistant/Assistant';
 import { activityLabels, ageLabels, sensitivityLabels } from '../household/copy';
 import { Choice } from '../household/Fields';
+import { CommuteOptimization } from './CommuteOptimization';
 import { useLocalProfiles, usePlanningArea, usePlanningClock } from './data';
 
 const empty: Sample[] = [];
@@ -295,80 +298,6 @@ function Timeline({ city, activities }: { city: string; activities: Entry[] }) {
       <p>
         Changing exercise time alone does not demonstrate an emissions reduction. Consider a nearby
         activity or a shared trip when feasible; emissions savings are unquantified.
-      </p>
-    </section>
-  );
-}
-
-function CommuteOptimization({ member }: { member: Member }) {
-  if (member.commuteMode === 'none' || member.distanceKm === null) return null;
-  const roundTripKm = member.distanceKm * 2;
-  const mappedMode =
-    member.commuteMode === 'public_transit'
-      ? 'bus'
-      : member.commuteMode === 'walk' ||
-          member.commuteMode === 'cycle' ||
-          member.commuteMode === 'car'
-        ? member.commuteMode
-        : null;
-  const currentEmissions = mappedMode
-    ? tripEmissions(
-        {
-          mode: mappedMode,
-          distanceKm: roundTripKm,
-          durationMinutes: 60,
-          occupancy: 1,
-          convenience: 'unspecified',
-          outdoorMinutes: null,
-        },
-        true,
-      )
-    : null;
-  const busEmissions = tripEmissions(
-    {
-      mode: 'bus',
-      distanceKm: roundTripKm,
-      durationMinutes: 60,
-      occupancy: 1,
-      convenience: 'unspecified',
-      outdoorMinutes: null,
-    },
-    true,
-  );
-  return (
-    <section className="panel" aria-label="Daily commute carbon context">
-      <h3>Daily commute emissions context</h3>
-      <p>
-        Round-trip distance: <strong>{formatted.format(roundTripKm)} km</strong> (mode:{' '}
-        {member.commuteMode.replace('_', ' ')}).
-      </p>
-      {currentEmissions !== null ? (
-        <p>
-          Estimated round-trip operational proxy:{' '}
-          <strong>{formatted.format(currentEmissions)} kg CO2e</strong> (estimated ·{' '}
-          {mappedMode === 'walk' || mappedMode === 'cycle'
-            ? 'zero tailpipe emissions'
-            : emissionFactors.car.region}
-          ).
-          {mappedMode === 'car' && busEmissions !== null && (
-            <>
-              {' '}
-              Switching to bus proxy is estimated at{' '}
-              <strong>{formatted.format(busEmissions)} kg CO2e</strong> (~
-              {formatted.format(currentEmissions - busEmissions)} kg CO2e lower), though outdoor
-              wait exposure depends on local conditions.
-            </>
-          )}
-        </p>
-      ) : (
-        <p>
-          No standard emission factor is configured for this mode. Compare specific trips and
-          exposure tradeoffs in <a href="/smart-commute">Smart Commute</a>.
-        </p>
-      )}
-      <p className="small">
-        Proxy factors exclude upstream fuel and vehicle manufacture; compare outdoor exposure
-        separately in <a href="/smart-commute">Smart Commute</a>.
       </p>
     </section>
   );
