@@ -58,6 +58,8 @@ Audited locally. The final verification recorded 105 Vitest and 34 Playwright pa
 
 ## Phase 12 release preparation and demonstration
 
+The Vercel release now includes a Node API adapter for the existing validated environmental and AI services. Protected AI, satellite, and routing routes require a reviewer session. Provider credentials are set on the Vercel server. The community aggregate is process-local and can reset between server instances.
+
 Prepared an approval-gated release for linked Azure Static Web Apps and Functions, a separate illustrative demo, operator guides, and the [Challenge 06 presentation](DEMO_SCRIPT.md). Deployment and connected reviewer authentication remain unverified on Azure. See [deployment and rollback](DEPLOYMENT.md).
 
 Local verification on 2026-11-29 passed formatting, lint, workspace type checks, all production builds, package dependency checks, the packaged health handler smoke test, 107 Vitest cases (including live public Open-Meteo), and 36 production-mode Playwright cases. The two credentialed measured-provider tests were gated. npm audit reported zero known vulnerabilities. The Functions SDK ran the package smoke in test mode because Core Tools was unavailable. No cloud resources were created and the release workflow was not dispatched.

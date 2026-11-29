@@ -2,7 +2,7 @@
 
 AeroSathi helps urban households interpret air quality, plan around winter smog, improve indoor air, and compare trips. It labels observations, forecasts, and estimates by source and freshness. The connected assistant uses Azure OpenAI to answer questions from validated environmental evidence.
 
-[Open AeroSathi AI](https://aerosathi-ai.vercel.app) or [try the interactive demo](https://aerosathi-ai.vercel.app/demo). The Vercel deployment serves the React frontend. Live dashboard data and Azure OpenAI guidance require the separate Azure Functions backend.
+[Open AeroSathi AI](https://aerosathi-ai.vercel.app) or [try the interactive demo](https://aerosathi-ai.vercel.app/demo). The connected Vercel deployment includes public environmental data and a reviewer sign-in for Azure OpenAI, route lookup, and satellite data.
 
 ## Run locally
 
@@ -44,9 +44,9 @@ npm audit --registry=https://registry.npmjs.org
 
 The frontend output is `apps/web/dist`. The Functions output is `dist/functions` after packaging. For optional provider checks set `ENVIRONMENT_LIVE_SMOKE=1` before `npm test`. OpenAQ and CPCB tests also require the corresponding keys in the test process environment.
 
-## Deploy the frontend to Vercel
+## Deploy to Vercel
 
-Import the GitHub repository into Vercel with the repository root as the project root. The checked-in configuration installs the npm workspaces and publishes `apps/web/dist`. Open `/demo` for sample household, routine, and commute scenarios with clearly labeled illustrative data. Keep provider credentials in the Azure backend settings.
+Import the repository into Vercel with the repository root as the project root. Vercel serves `apps/web/dist` and the Node API under `/api`. Set the account's provider variables from [Provider setup](docs/PROVIDER_SETUP.md) as server-side Vercel environment variables. Enable the public feature flags only for configured services. Set `VITE_VERCEL_REVIEWER_ACCESS=true` and a separately generated, URL-safe `AEROSATHI_REVIEWER_KEY` of at least 32 characters. Share the reviewer code privately with authorized reviewers. Sign in from the workspace to use Azure OpenAI, routing, and satellite data in a one-hour browser session. Open `/demo` for clearly labeled illustrative scenarios without provider calls.
 
 ## Deploy the connected app to Azure
 
