@@ -2,7 +2,9 @@
 
 ## Trust boundaries
 
-The browser is untrusted. It may hold public configuration and validated cached responses, but no provider credentials. Azure Functions is the BFF and sole caller of credentialed data/AI providers. Every external response is untrusted until schema-validated.
+The browser is untrusted. It may hold public configuration and validated cached responses. Azure Functions and the Vercel Node API call credentialed data and AI providers from the server. Every external response is untrusted until schema-validated.
+
+Public Vercel AI, route lookup, and satellite requests use ten-minute visitor and instance budgets and return HTTP 429 with a retry hint. Client addresses are hashed in process memory and never persisted by the application. These limits reset on cold starts and apply per server instance. Use upstream quotas or a shared rate limiter for a deployment-wide cap. Local secret files are ignored by Git and omitted from deployment archives.
 
 ## Controls
 

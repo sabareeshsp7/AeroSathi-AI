@@ -369,7 +369,7 @@ export function Routine() {
       <details className="panel">
         <summary>Get a grounded AI explanation for your routine</summary>
         <Assistant
-          key={profile?.id ?? 'general'}
+          key={profile ? profile.id + ':' + profile.city : 'general'}
           initialMode="daily-plan"
           initialCity={profile?.city ?? ''}
         />

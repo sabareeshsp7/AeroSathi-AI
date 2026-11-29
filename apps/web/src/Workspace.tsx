@@ -16,7 +16,6 @@ import { LanguagePicker, LanguageProvider } from './locale';
 import { useLanguage } from './locale-core';
 import { Alerts, AlertsRuntime } from './alerts/Alerts';
 import { InstallApp, OfflineStatus } from './pwa';
-import { ReviewerAccess } from './ReviewerAccess';
 const Demo = lazy(() => import('./demo/Demo').then(({ Demo }) => ({ default: Demo })));
 
 function Brand() {
@@ -151,11 +150,6 @@ function Workspace({ slug }: { slug: string }) {
         <main id="main" tabIndex={-1} className="content">
           {slug !== 'dashboard' && <PageHeader title={t(title)} />}
           <OfflineStatus />
-          {import.meta.env.VITE_VERCEL_REVIEWER_ACCESS === 'true' &&
-            (assistant ||
-              ['dashboard', 'settings', 'smart-commute', 'what-if', 'smog-intelligence'].includes(
-                slug,
-              )) && <ReviewerAccess />}
           {slug === 'settings' && <InstallApp />}
           {slug === 'data-sources' && (
             <section className="panel">

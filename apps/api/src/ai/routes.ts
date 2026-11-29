@@ -1,5 +1,6 @@
 import {
   AiRequest,
+  airQuestionFocus,
   classifyAirQuestion,
   type AiMode,
 } from '../../../../packages/contracts/src/ai.js';
@@ -34,10 +35,20 @@ export function aiHandler(
     const topic = request.data.question
       ? classifyAirQuestion(request.data.question)
       : request.data.topic;
+    const focus =
+      request.data.focus ??
+      (request.data.question ? airQuestionFocus(request.data.question) : undefined);
     const context = await contextFor(
       topic === 'unsupported' && !allowCloud ? undefined : request.data.city,
-      request.data.focus,
+      focus,
     );
-    return { status: 200, jsonBody: await engine.answer(mode, request.data, context) };
+    return {
+      status: 200,
+      jsonBody: await engine.answer(
+        mode,
+        { ...request.data, ...(focus ? { focus } : {}) },
+        context,
+      ),
+    };
   };
 }

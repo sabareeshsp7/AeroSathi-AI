@@ -2,7 +2,7 @@
 
 AeroSathi helps urban households interpret air quality, plan around winter smog, improve indoor air, and compare trips. It labels observations, forecasts, and estimates by source and freshness. The connected assistant uses Azure OpenAI to answer questions from validated environmental evidence.
 
-[Open AeroSathi AI](https://aerosathi-ai.vercel.app) or [try the interactive demo](https://aerosathi-ai.vercel.app/demo). The connected Vercel deployment includes public environmental data and a reviewer sign-in for Azure OpenAI, route lookup, and satellite data.
+[Open AeroSathi AI](https://aerosathi-ai.vercel.app) or [try the interactive demo](https://aerosathi-ai.vercel.app/demo). On the live site, check [your city’s air quality](https://aerosathi-ai.vercel.app/dashboard), ask [Azure OpenAI](https://aerosathi-ai.vercel.app/assistant) what the evidence means, then turn that guidance into a [family routine](https://aerosathi-ai.vercel.app/routine-planner) or compare [commute options](https://aerosathi-ai.vercel.app/smart-commute).
 
 ## Run locally
 
@@ -46,7 +46,7 @@ The frontend output is `apps/web/dist`. The Functions output is `dist/functions`
 
 ## Deploy to Vercel
 
-Import the repository into Vercel with the repository root as the project root. Vercel serves `apps/web/dist` and the Node API under `/api`. Set the account's provider variables from [Provider setup](docs/PROVIDER_SETUP.md) as server-side Vercel environment variables. Enable the public feature flags only for configured services. Set `VITE_VERCEL_REVIEWER_ACCESS=true` and a separately generated, URL-safe `AEROSATHI_REVIEWER_KEY` of at least 32 characters. Share the reviewer code privately with authorized reviewers. Sign in from the workspace to use Azure OpenAI, routing, and satellite data in a one-hour browser session. Open `/demo` for clearly labeled illustrative scenarios without provider calls.
+Import the repository into Vercel with the repository root as the project root. Vercel serves `apps/web/dist` and the Node API under `/api`. Store provider keys as sensitive server-side Vercel environment variables. Keep local environment files private and ignored, and use `.env.example` for variable names. Enable public feature flags only for configured services. Visitors can use Azure OpenAI, routing, and satellite data without signing in. These routes apply visitor and instance limits. Configure provider-side spend controls for a deployment-wide ceiling. Open `/demo` for clearly labeled illustrative scenarios without provider calls.
 
 ## Deploy the connected app to Azure
 

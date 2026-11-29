@@ -2,8 +2,7 @@ import { expect, it } from 'vitest';
 import { createVercelHandler } from './vercel-handler.js';
 
 const origin = 'https://example.test';
-const code = 'test-reviewer-code-that-is-at-least-32-bytes';
-const handle = createVercelHandler({ AEROSATHI_REVIEWER_KEY: code });
+const handle = createVercelHandler({ AI_CLOUD_ENABLED: 'true' });
 const request = (path: string, init?: RequestInit) => new Request(origin + '/api/' + path, init);
 
 it('serves public JSON and rejects invalid environmental queries', async () => {
@@ -13,31 +12,42 @@ it('serves public JSON and rejects invalid environmental queries', async () => {
   expect((await handle(request('unknown'))).status).toBe(404);
 });
 
-it('requires reviewer credentials and ignores forged Azure principal headers', async () => {
+it('accepts a public Azure request and reports an unconfigured provider safely', async () => {
   const reply = await handle(
     request('ai/chat', {
       method: 'POST',
-      headers: { 'x-ms-client-principal': 'forged' },
-      body: '{}',
+      headers: { 'content-type': 'application/json', origin },
+      body: JSON.stringify({ cloud: true, topic: 'aqi' }),
     }),
   );
-  expect(reply.status).toBe(403);
-  expect(await reply.json()).toEqual({ code: 'reviewer_required' });
+  expect(reply.status).toBe(200);
+  expect(await reply.json()).toMatchObject({ reason: 'ai_unavailable', recommendations: [] });
 });
 
-it('sets a secure session cookie only for a valid same-origin reviewer login', async () => {
-  const login = (body: string, source: string) =>
-    handle(request('reviewer', { method: 'POST', headers: { origin: source }, body }));
-  expect((await login(code, 'https://other.test')).status).toBe(403);
-  expect((await login('incorrect', origin)).status).toBe(403);
-  const valid = await login(code, origin);
-  expect(valid.status).toBe(200);
-  const cookie = valid.headers.get('set-cookie') ?? '';
-  expect(cookie).toContain('Secure; HttpOnly; SameSite=Strict');
-  expect(await (await handle(request('reviewer', { headers: { cookie } }))).json()).toEqual({
-    authenticated: true,
-  });
-  expect((await login('', origin)).headers.get('set-cookie')).toContain('Max-Age=0');
+it('disables the reviewer endpoint and rejects cross-origin writes', async () => {
+  expect((await handle(request('reviewer', { method: 'POST' }))).status).toBe(404);
+  const response = await handle(
+    request('ai/chat', { method: 'POST', headers: { origin: 'https://other.test' } }),
+  );
+  expect(response.status).toBe(403);
+  expect(await response.json()).toEqual({ code: 'origin_not_allowed' });
+});
+
+it('rate-limits public AI requests with a retry hint', async () => {
+  const isolated = createVercelHandler({});
+  const chat = () =>
+    isolated(
+      request('ai/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      }),
+    );
+  for (let count = 0; count < 6; count++) expect((await chat()).status).toBe(200);
+  const blocked = await chat();
+  expect(blocked.status).toBe(429);
+  expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+  expect(await blocked.json()).toEqual({ code: 'rate_limited' });
 });
 
 it('enforces JSON and request size on the public local assistant', async () => {

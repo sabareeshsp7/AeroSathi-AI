@@ -51,7 +51,8 @@ async function ask(mode: AiMode, request: AiRequest) {
     body: JSON.stringify(request),
     signal: AbortSignal.timeout(48_000),
   });
-  if (!response.ok) throw new Error('assistant_unavailable');
+  if (!response.ok)
+    throw new Error(response.status === 429 ? 'rate_limited' : 'assistant_unavailable');
   return AiResponse.parse(await response.json());
 }
 
@@ -123,7 +124,9 @@ function Answer({ reply, locale }: { reply: AiResponse; locale: Locale }) {
               return (
                 source && (
                   <li key={id}>
-                    <strong>{source.title}</strong>
+                    <a href={source.url} rel="noreferrer">
+                      {source.title}
+                    </a>
                     <span>
                       {' '}
                       · {t(source.geography)} · {t('Reviewed')} {source.reviewedOn} · {source.id}
@@ -236,9 +239,11 @@ export function Assistant({
       }
       setTurns((previous) => [...previous.slice(-7), { question: userQuestion, reply, locale }]);
       setQuestion('');
-    } catch {
+    } catch (error) {
       setProblem(
-        'Azure OpenAI could not be reached or authorized. Check your connection and access.',
+        error instanceof Error && error.message === 'rate_limited'
+          ? 'The assistant reached its request limit. Wait a few minutes and try again.'
+          : 'Azure OpenAI could not be reached. Check your connection and try again.',
       );
     } finally {
       setBusy(false);

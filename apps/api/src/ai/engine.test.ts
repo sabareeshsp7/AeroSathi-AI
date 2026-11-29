@@ -73,6 +73,18 @@ const model = (id: AiProvider['id'], text: string) => ({
 });
 const prompt = AiRequest.parse({ cloud: true, topic: 'aqi' });
 
+it('loads the pollutant asked about when a direct request omits its focus', async () => {
+  const contextFor = vi.fn(async () => empty);
+  const handler = aiHandler(createAiEngine([]), contextFor, false);
+  const response = await handler(
+    'chat',
+    JSON.stringify({ city: 'Delhi', question: 'What is PM2.5?' }),
+  );
+  expect(response.status).toBe(200);
+  expect(contextFor).toHaveBeenCalledOnce();
+  expect(contextFor).toHaveBeenCalledWith('Delhi', 'pm25');
+});
+
 it('preserves the provider budget when an oversized prompt is rejected locally', async () => {
   const azure = model('azure-openai', json());
   const engine = createAiEngine([azure], { ...options, hourlyLimit: 1 });

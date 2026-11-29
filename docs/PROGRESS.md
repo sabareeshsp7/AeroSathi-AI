@@ -58,7 +58,7 @@ Audited locally. The final verification recorded 105 Vitest and 34 Playwright pa
 
 ## Phase 12 release preparation and demonstration
 
-The Vercel release now includes a Node API adapter for the existing validated environmental and AI services. Protected AI, satellite, and routing routes require a reviewer session. Provider credentials are set on the Vercel server. The community aggregate is process-local and can reset between server instances.
+The Vercel release includes a Node API adapter for public environmental and AI services. AI, satellite, and route lookups use short-window visitor and instance limits. Provider credentials stay in sensitive server settings. The community aggregate is process-local and can reset between server instances.
 
 Prepared an approval-gated release for linked Azure Static Web Apps and Functions, a separate illustrative demo, operator guides, and the [Challenge 06 presentation](DEMO_SCRIPT.md). Deployment and connected reviewer authentication remain unverified on Azure. See [deployment and rollback](DEPLOYMENT.md).
 

@@ -1,5 +1,21 @@
 import { expect, test } from '@playwright/test';
 
+test('announces a request limit and keeps the question available for retry', async ({ page }) => {
+  await page.route('**/api/ai/chat', (route) =>
+    route.fulfill({
+      status: 429,
+      headers: { 'retry-after': '60' },
+      json: { code: 'rate_limited' },
+    }),
+  );
+  await page.goto('/assistant');
+  const question = page.getByLabel('Your question');
+  await question.fill('What is PM2.5?');
+  await page.getByRole('button', { name: 'Get guidance' }).press('Enter');
+  await expect(page.getByRole('alert')).toContainText('The assistant reached its request limit.');
+  await expect(question).toHaveValue('What is PM2.5?');
+});
+
 test('assistant requests an Azure answer and displays its verified citations', async ({ page }) => {
   const payloads: unknown[] = [];
   await page.route('**/api/ai/chat', async (route) => {
@@ -39,6 +55,7 @@ test('assistant requests an Azure answer and displays its verified citations', a
     });
   });
   await page.goto('/assistant');
+  await expect(page.getByRole('heading', { name: 'Reviewer access' })).toHaveCount(0);
   await page.getByLabel('Indian city (optional)').fill('Delhi');
   await page.getByRole('button', { name: 'What does the local AQI tell me?' }).click();
   await expect(page.getByLabel('Your question')).toHaveValue('What does the local AQI tell me?');
@@ -47,7 +64,10 @@ test('assistant requests an Azure answer and displays its verified citations', a
   await expect(page.getByRole('heading', { name: 'Azure OpenAI' })).toBeVisible();
   await expect(page.getByText('There is no recent local AQI reading to interpret.')).toBeVisible();
   await expect(page.getByText('CPCB National Air Quality Index', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'CPCB National Air Quality Index' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'CPCB National Air Quality Index' })).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.cpcb\.nic\.in\//,
+  );
   expect(payloads).toEqual([
     {
       topic: 'aqi',
